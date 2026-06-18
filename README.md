@@ -11,6 +11,7 @@ shortlist in seconds, and drafts a client-ready justification for each candidate
 **validation gate** so the recruiter approves before anything ships. AI proposes, human decides.
 
 ## Demo
+- **Live:** https://tonyk91.github.io/staffflow/ — click an assignment → "Find matches"
 - Screenshot: `docs/screenshot.png`
 - 60-second walkthrough: _(Loom link)_
 

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StaffFlow — AI candidate matching</title>
+<style>
+  :root {
+    --purple: #6b3fa0; --purple-soft: #f3eefb; --ink: #1a1a1a; --muted: #6b7280;
+    --line: #e7e7ee; --bg: #f7f7fb; --green: #1f9d57; --green-bg: #e6f5ec;
+    --amber: #b7791f; --amber-bg: #fdf3e0; --grey: #9097a3; --grey-bg: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); display: flex; min-height: 100vh; }
+  /* Sidebar */
+  aside { width: 220px; background: #fff; border-right: 1px solid var(--line); padding: 22px 18px; flex-shrink: 0; }
+  .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; color: var(--purple); }
+  .brand span { color: var(--ink); }
+  .tag { display: inline-block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  nav { margin-top: 28px; display: flex; flex-direction: column; gap: 4px; }
+  nav a { padding: 8px 10px; border-radius: 8px; font-size: 14px; color: var(--ink); text-decoration: none; }
+  nav a.active { background: var(--purple-soft); color: var(--purple); font-weight: 600; }
+  /* Main */
+  main { flex: 1; padding: 30px 38px; max-width: 1000px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  /* Assignment cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; }
+  .card .client { color: var(--purple); font-weight: 600; font-size: 13px; }
+  .skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .chip { background: var(--grey-bg); color: #4b5563; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  .meta { color: var(--muted); font-size: 12.5px; margin: 8px 0 14px; line-height: 1.5; }
+  button.primary { background: var(--purple); color: #fff; border: 0; border-radius: 8px;
+                   padding: 9px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  button.primary:hover { background: #5a3389; }
+  button.primary:disabled { opacity: .6; cursor: default; }
+  /* Results */
+  .back { background: none; border: 0; color: var(--purple); cursor: pointer; font-size: 13px; padding: 0; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line);
+          border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 13px 14px; font-size: 13.5px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #fafafe; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+  tr:last-child td { border-bottom: 0; }
+  .badge { font-weight: 700; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; display: inline-block; }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-grey { background: var(--grey-bg); color: #5b6470; }
+  .pill { background: var(--amber-bg); color: var(--amber); font-size: 11.5px; font-weight: 600;
+          padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+  .vskills .chip { background: var(--purple-soft); color: var(--purple); }
+  .just { color: #374151; line-height: 1.5; max-width: 360px; }
+  .row-actions button { font-size: 12px; border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 5px 10px; cursor: pointer; margin-right: 6px; }
+  .row-actions .appr:hover { border-color: var(--green); color: var(--green); }
+  .muted { color: var(--muted); }
+  .loading { color: var(--muted); font-size: 14px; padding: 20px 0; }
+  .err { background: #fdecec; color: #b42318; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+  <aside>
+    <div class="brand">Staff<span>Flow</span></div>
+    <div class="tag">AI candidate matching</div>
+    <nav>
+      <a href="#" class="active">Assignments</a>
+      <a href="#" class="muted">Candidates</a>
+      <a href="#" class="muted">Settings</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div id="view-list">
+      <h1>Open assignments</h1>
+      <p class="sub">Pick an assignment to get an AI-ranked shortlist. Every result is validated before it's shown.</p>
+      <div id="cards" class="cards"><div class="loading">Loading assignments…</div></div>
+    </div>
+
+    <div id="view-results" style="display:none">
+      <button class="back" onclick="showList()">← Back to assignments</button>
+      <h1 id="res-title">Shortlist</h1>
+      <p class="sub" id="res-sub"></p>
+      <div id="results"></div>
+    </div>
+  </main>
+
+<script>
+  // --- Config: external Supabase backend (portable, product-agnostic) ---
+  const SUPABASE_URL = "https://gxzejjnkbmhudctuhyrf.supabase.co";
+  const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4emVqam5rYm1odWRjdHVoeXJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3NzI4MDQsImV4cCI6MjA5NzM0ODgwNH0.0tzTBNm1iysdaBCsCUQhqUDUmruB6sDE29ndY5UFd3Q";
+
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+  async function loadAssignments() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/assignments?select=*&status=eq.open&order=client`, {
+        headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` }
+      });
+      const data = await res.json();
+      renderCards(data);
+    } catch (e) {
+      el('cards').innerHTML = `<div class="err">Could not load assignments: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function renderCards(rows) {
+    if (!rows || !rows.length) { el('cards').innerHTML = '<div class="err">No open assignments found.</div>'; return; }
+    el('cards').innerHTML = rows.map(a => `
+      <div class="card">
+        <div class="client">${esc(a.client)}</div>
+        <h3>${esc(a.role)}</h3>
+        <div class="skills">${(a.required_skills||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>
+        <div class="meta">Min ${a.min_years} yrs · ${esc(a.location||'—')} · ≤ ${a.max_hourly_rate} SEK/h</div>
+        <button class="primary" onclick='findMatches(${JSON.stringify(a.id)}, ${JSON.stringify(a.client)}, ${JSON.stringify(a.role)})'>Find matches</button>
+      </div>`).join('');
+  }
+
+  async function findMatches(id, client, role) {
+    showResults();
+    el('res-title').textContent = `Shortlist · ${role}`;
+    el('res-sub').textContent = `${client} — ranked by AI, validated before display`;
+    el('results').innerHTML = '<div class="loading">Scoring candidates…</div>';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/match-candidates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assignment_id: id })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderResults(data.shortlist || []);
+    } catch (e) {
+      el('results').innerHTML = `<div class="err">Matching failed: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function scoreBadge(s) {
+    const cls = s >= 80 ? 'b-green' : s >= 60 ? 'b-amber' : 'b-grey';
+    return `<span class="badge ${cls}">${s}</span>`;
+  }
+
+  function renderResults(list) {
+    if (!list.length) { el('results').innerHTML = '<div class="err">No candidates returned.</div>'; return; }
+    el('results').innerHTML = `
+      <table>
+        <thead><tr><th>Candidate</th><th>Score</th><th>Verified skills</th><th>Justification</th><th></th></tr></thead>
+        <tbody>
+        ${list.map(c => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.title)}</span>
+                ${c.needs_review ? '<br><span class="pill">⚠ Needs human review</span>' : ''}</td>
+            <td>${scoreBadge(c.score)}</td>
+            <td class="skills vskills">${(c.verified_skills||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('') || '<span class="muted">—</span>'}</td>
+            <td class="just">${esc(c.justification||'')}</td>
+            <td class="row-actions"><button class="appr">Approve</button><button>Skip</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function showResults() { el('view-list').style.display='none'; el('view-results').style.display='block'; }
+  function showList() { el('view-results').style.display='none'; el('view-list').style.display='block'; }
+
+  loadAssignments();
+</script>
+</body>
+</html>

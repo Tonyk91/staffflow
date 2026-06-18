@@ -1,10 +1,9 @@
 # StaffFlow
 
-**An AI candidate-matching PoC for staffing agencies — built on Lovable + Supabase + Anthropic.**
+**An AI candidate-matching PoC for staffing agencies — Supabase + Anthropic, with a validation gate.**
 
 > A worked solutions-architecture example: customer problem → solution design → working
-> proof-of-value. Built as part of my application for the Solutions Architect role at Lovable.
-> — Tony Kus
+> proof-of-value. — Tony Kus
 
 Recruiters at a mid-sized staffing firm ("Nordstaff AB") manually match consultants to open
 assignments across spreadsheets and email. StaffFlow takes an assignment, returns a ranked
@@ -18,23 +17,39 @@ shortlist in seconds, and drafts a client-ready justification for each candidate
 ## How it's built
 | Layer | Tech | Why |
 |---|---|---|
-| Frontend | **Lovable** (React/Vite) | Fastest path to a usable, demo-ready UI |
+| Frontend | Standalone HTML/JS (`index.html`) | Zero-dependency, opens in any browser; talks straight to the backend |
 | Data | **Supabase** (`candidates`, `assignments`) | Clean system of record + easy to extend |
 | AI | **Anthropic API** (Claude) | Match scoring + justification drafting |
 | Trust | Validation gate | No AI output reaches the user unverified |
 
-See [`SOLUTION.md`](./SOLUTION.md) for the full solution design and
-[`docs/architecture.md`](./docs/architecture.md) for the architecture.
+The backend is intentionally **portable** — the Supabase edge function and schema work behind
+any frontend, so the same proof-of-value can be re-skinned for different tools or demos.
+
+See [`SOLUTION.md`](./SOLUTION.md) for the full solution design,
+[`docs/architecture.md`](./docs/architecture.md) for the architecture, and
+[`docs/test-result.md`](./docs/test-result.md) for a verified end-to-end run.
 
 ## Repo map
 - `SOLUTION.md` — the solutions-architecture write-up (the core artifact)
+- `index.html` — standalone frontend (assignment cards → ranked, validated shortlist)
 - `docs/architecture.md` — architecture diagram + data flow
+- `docs/test-result.md` — verified end-to-end result
 - `supabase/schema.sql` — tables + seed data
 - `supabase/functions/match-candidates/` — edge function: scoring, drafting, validation gate
-- `evals/` — test cases proving the AI output is verified, not assumed
+- `evals/validation_gate.test.ts` — tests proving the AI output is verified, not assumed
 
-## Run locally
+## Run it
 1. Create a Supabase project, run `supabase/schema.sql` in the SQL editor.
-2. Deploy the edge function: `supabase functions deploy match-candidates`.
-3. Set secrets: `supabase secrets set ANTHROPIC_API_KEY=...`
-4. Build the UI in Lovable using `../lovable-application/` prompt, point it at your Supabase project.
+2. Deploy the edge function: `supabase functions deploy match-candidates`
+   (or paste it via the dashboard editor).
+3. Set the secret: `supabase secrets set ANTHROPIC_API_KEY=...`
+4. Put your project URL + anon key at the top of `index.html`, then open it in a browser.
+
+## Design highlights
+- **Validation gate is a first-class step** — every cited skill is checked against the
+  candidate's real record; unverifiable claims are stripped and the candidate is flagged
+  `needs_review`. The model never silently asserts facts.
+- **Server-side AI** — the Anthropic key lives in the edge function, giving one place to add
+  rate limiting, caching, and audit logging.
+- **Scoping shown on purpose** — auth, multi-tenant isolation, and ATS integration are listed
+  under "Path to enterprise" in `SOLUTION.md` rather than half-built.

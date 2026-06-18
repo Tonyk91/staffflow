@@ -21,12 +21,13 @@ recruiter's final judgment.
 - The recruiter stays in control: AI proposes, human approves.
 
 ## 3. Solution design
-A thin, focused PoC built **in Lovable** (frontend), backed by **Supabase** (data) and the
+A thin, focused PoC: a standalone frontend backed by **Supabase** (data) and the
 **Anthropic API** (matching + drafting), with an explicit **validation gate** before any AI
 output reaches the user. See [`docs/architecture.md`](./docs/architecture.md) for the diagram.
 
 **Why this shape:**
-- **Lovable** for the UI — fastest path to a usable, demo-ready interface.
+- **Standalone frontend** — zero-dependency, opens in any browser; keeps focus on the backend
+  logic and lets the same proof-of-value be re-skinned for different demos.
 - **Supabase** as the system of record — clean data flow, trivial to extend to real systems.
 - **Edge function, not client-side AI** — keeps the Anthropic key server-side; gives one place
   to add rate limiting, caching, and audit logging.
@@ -52,7 +53,7 @@ validation gate keeps a human in control and the output trustworthy.
 ---
 
 ### How it was built
-- Frontend: Lovable · Data: Supabase (`candidates`, `assignments`) · AI: Anthropic API (Claude)
+- Frontend: standalone HTML/JS · Data: Supabase (`candidates`, `assignments`) · AI: Anthropic API (Claude)
 - Validation: `supabase/functions/match-candidates` strips unverifiable claims before render
 - Evals: `evals/validation_gate.test.ts` locks in the trust boundary (4 cases, all passing)
 - Demo: see README for screenshot / Loom link

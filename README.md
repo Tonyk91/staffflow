@@ -10,6 +10,10 @@ assignments across spreadsheets and email. StaffFlow takes an assignment, return
 shortlist in seconds, and drafts a client-ready justification for each candidate — with a
 **validation gate** so the recruiter approves before anything ships. AI proposes, human decides.
 
+It also supports **semantic candidate search (RAG)**: describe who you need in plain language,
+get candidates retrieved by meaning (pgvector), explained by AI grounded only in the retrieved
+records. Embeddings use Supabase's built-in `gte-small` model — no external embeddings key.
+
 ## Demo
 - **Live:** https://tonyk91.github.io/staffflow/ — click an assignment → "Find matches"
 - Screenshot: `docs/screenshot.png`
@@ -21,6 +25,7 @@ shortlist in seconds, and drafts a client-ready justification for each candidate
 | Frontend | Standalone HTML/JS (`index.html`) | Zero-dependency, opens in any browser; talks straight to the backend |
 | Data | **Supabase** (`candidates`, `assignments`) | Clean system of record + easy to extend |
 | AI | **Anthropic API** (Claude) | Match scoring + justification drafting |
+| Retrieval | **pgvector** + Supabase `gte-small` embeddings | Semantic candidate search (RAG), no external embeddings key |
 | Trust | Validation gate | No AI output reaches the user unverified |
 
 The backend is intentionally **portable** — the Supabase edge function and schema work behind
@@ -36,15 +41,19 @@ See [`SOLUTION.md`](./SOLUTION.md) for the full solution design,
 - `docs/architecture.md` — architecture diagram + data flow
 - `docs/test-result.md` — verified end-to-end result
 - `supabase/schema.sql` — tables + seed data
+- `supabase/rag_schema.sql` — pgvector + similarity search function (RAG add-on)
 - `supabase/functions/match-candidates/` — edge function: scoring, drafting, validation gate
+- `supabase/functions/search-candidates/` — edge function: semantic search (retrieve → ground → gate)
 - `evals/validation_gate.test.ts` — tests proving the AI output is verified, not assumed
 
 ## Run it
 1. Create a Supabase project, run `supabase/schema.sql` in the SQL editor.
-2. Deploy the edge function: `supabase functions deploy match-candidates`
-   (or paste it via the dashboard editor).
-3. Set the secret: `supabase secrets set ANTHROPIC_API_KEY=...`
-4. Put your project URL + anon key at the top of `index.html`, then open it in a browser.
+2. (RAG) run `supabase/rag_schema.sql` to enable pgvector + the similarity search function.
+3. Deploy the edge functions: `supabase functions deploy match-candidates` and
+   `supabase functions deploy search-candidates` (or paste them via the dashboard editor).
+4. Set the secret: `supabase secrets set ANTHROPIC_API_KEY=...`
+5. Put your project URL + anon key at the top of `index.html`, then open it in a browser.
+   The first semantic search backfills candidate embeddings automatically.
 
 ## Design highlights
 - **Validation gate is a first-class step** — every cited skill is checked against the

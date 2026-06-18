@@ -57,6 +57,16 @@
   .muted { color: var(--muted); }
   .loading { color: var(--muted); font-size: 14px; padding: 20px 0; }
   .err { background: #fdecec; color: #b42318; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; }
+  /* Semantic search */
+  .search { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 22px; }
+  .search h2 { margin: 0 0 3px; font-size: 14px; }
+  .search p { margin: 0 0 11px; color: var(--muted); font-size: 12.5px; }
+  .search-row { display: flex; gap: 8px; }
+  .search input { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 13.5px; font-family: inherit; }
+  .search input:focus { outline: none; border-color: var(--purple); }
+  .examples { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .examples button { background: var(--purple-soft); color: var(--purple); border: 0; border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer; }
+  .sim { font-weight: 700; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--purple-soft); color: var(--purple); }
 </style>
 </head>
 <body>
@@ -74,6 +84,22 @@
     <div id="view-list">
       <h1>Open assignments</h1>
       <p class="sub">Pick an assignment to get an AI-ranked shortlist. Every result is validated before it's shown.</p>
+
+      <div class="search">
+        <h2>🔍 Semantic candidate search <span class="sim">RAG</span></h2>
+        <p>Describe who you're looking for in plain language — results are retrieved by meaning (vector similarity), then explained by AI grounded only in the retrieved data.</p>
+        <div class="search-row">
+          <input id="q" placeholder="e.g. someone who can do both frontend and cloud infrastructure" onkeydown="if(event.key==='Enter')runSearch()">
+          <button class="primary" onclick="runSearch()">Search</button>
+        </div>
+        <div class="examples">
+          <button onclick="ex(this)">cloud and DevOps expert</button>
+          <button onclick="ex(this)">frontend developer with design sense</button>
+          <button onclick="ex(this)">someone who knows data pipelines</button>
+        </div>
+        <div id="search-results"></div>
+      </div>
+
       <div id="cards" class="cards"><div class="loading">Loading assignments…</div></div>
     </div>
 
@@ -162,6 +188,44 @@
 
   function showResults() { el('view-list').style.display='none'; el('view-results').style.display='block'; }
   function showList() { el('view-results').style.display='none'; el('view-list').style.display='block'; }
+
+  // --- Semantic (RAG) candidate search ---
+  function ex(btn) { el('q').value = btn.textContent; runSearch(); }
+
+  async function runSearch() {
+    const q = el('q').value.trim();
+    if (!q) return;
+    el('search-results').innerHTML = '<div class="loading">Retrieving by meaning, then grounding with AI…</div>';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/search-candidates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, match_count: 4 })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderSearch(data.results || []);
+    } catch (e) {
+      el('search-results').innerHTML = `<div class="err">Search failed: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function renderSearch(list) {
+    if (!list.length) { el('search-results').innerHTML = '<div class="muted" style="padding:10px 0">No matches.</div>'; return; }
+    el('search-results').innerHTML = `
+      <table style="margin-top:14px">
+        <thead><tr><th>Candidate</th><th>Match</th><th>Why (grounded)</th></tr></thead>
+        <tbody>
+        ${list.map(c => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.title)}</span>
+                ${c.needs_review ? '<br><span class="pill">⚠ Needs human review</span>' : ''}</td>
+            <td><span class="sim">${c.similarity}%</span></td>
+            <td class="just">${esc(c.fit_note || '')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
 
   loadAssignments();
 </script>

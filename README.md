@@ -15,9 +15,20 @@ get candidates retrieved by meaning (pgvector), explained by AI grounded only in
 records. Embeddings use Supabase's built-in `gte-small` model — no external embeddings key.
 
 ## Demo
-- **Live:** https://tonyk91.github.io/staffflow/ — click an assignment → "Find matches"
-- Screenshot: `docs/screenshot.png`
-- 60-second walkthrough: _(Loom link)_
+- **Live:** https://tonyk91.github.io/staffflow/ — click an assignment → "Find matches", or use the semantic search box
+
+## Production RAG service (Python · LlamaIndex)
+
+Beyond the live demo, [`rag-service/`](./rag-service) is a Python implementation of the
+retrieval layer, built the way a production RAG system is built so its quality can be
+**measured** rather than assumed:
+
+- chunking · local embeddings · **hybrid retrieval** (dense vector + BM25 via reciprocal-rank
+  fusion) · **cross-encoder reranking** · grounded generation with a source trail
+- a **retrieval-evaluation harness** (Hit Rate / MRR / Recall@k) comparing vector vs BM25 vs
+  hybrid vs hybrid+rerank — hybrid+rerank gives the best recall
+
+Full write-up and results: [`rag-service/README.md`](./rag-service/README.md).
 
 ## How it's built
 | Layer | Tech | Why |
@@ -36,6 +47,7 @@ See [`SOLUTION.md`](./SOLUTION.md) for the full solution design,
 [`docs/test-result.md`](./docs/test-result.md) for a verified end-to-end run.
 
 ## Repo map
+- `rag-service/` — **Python · LlamaIndex production RAG**: hybrid retrieval + reranking + evaluation harness
 - `SOLUTION.md` — the solutions-architecture write-up (the core artifact)
 - `index.html` — standalone frontend (assignment cards → ranked, validated shortlist)
 - `docs/architecture.md` — architecture diagram + data flow

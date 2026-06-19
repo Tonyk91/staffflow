@@ -1,0 +1,14 @@
+# StaffFlow RAG service — production-grade retrieval over staffing documents.
+# Python 3.11+ (tested on 3.13).
+
+llama-index-core>=0.12,<0.13
+llama-index-embeddings-huggingface>=0.4   # local embeddings, no external key
+llama-index-llms-anthropic>=0.6           # generation + grounded answers (Claude)
+llama-index-retrievers-bm25>=0.5          # keyword leg of hybrid retrieval
+
+# Reranking (cross-encoder) + local embedding backbone.
+sentence-transformers>=3.0
+
+# BM25 backend used by llama-index-retrievers-bm25.
+bm25s>=0.2
+PyStemmer>=2.2

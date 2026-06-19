@@ -1,0 +1,46 @@
+{
+  "description": "Labelled retrieval-evaluation set for a staffing search. A recruiter's query should surface every genuinely relevant document: matching candidates AND any matching open assignment brief (both are useful in a staffing tool). Relevance is judged topically. The set deliberately mixes paraphrase-heavy queries (where dense vector search wins) with exact-term queries like gRPC and GraphQL (where keyword BM25 wins), so the comparison shows why hybrid retrieval beats either method alone.",
+  "k": 4,
+  "queries": [
+    {
+      "query": "React and TypeScript frontend developer who can migrate a legacy UI and work from Figma",
+      "relevant": ["alva_lind.md", "jonas_ek.md", "david_ohlsson.md", "klarna_frontend.md"]
+    },
+    {
+      "query": "platform engineer with strong Terraform and Kubernetes on AWS",
+      "relevant": ["priya_sharma.md", "fintech_platform.md"]
+    },
+    {
+      "query": "backend engineer for high-throughput Go services",
+      "relevant": ["marcus_berg.md"]
+    },
+    {
+      "query": "applied AI engineer with Python and RAG for a grounded document assistant",
+      "relevant": ["sofia_nilsson.md", "david_ohlsson.md", "healthtech_llm.md"]
+    },
+    {
+      "query": "developer who has built LLM features with guardrails or human-in-the-loop review",
+      "relevant": ["david_ohlsson.md", "sofia_nilsson.md"]
+    },
+    {
+      "query": "cross-platform mobile developer who ships React Native apps",
+      "relevant": ["hassan_ali.md"]
+    },
+    {
+      "query": "data scientist with PyTorch and model evaluation experience",
+      "relevant": ["sofia_nilsson.md"]
+    },
+    {
+      "query": "who can build a healthcare document assistant that cites its sources",
+      "relevant": ["healthtech_llm.md", "sofia_nilsson.md", "david_ohlsson.md"]
+    },
+    {
+      "query": "backend engineer who has built gRPC services",
+      "relevant": ["marcus_berg.md"]
+    },
+    {
+      "query": "mobile developer who has used GraphQL APIs",
+      "relevant": ["hassan_ali.md"]
+    }
+  ]
+}
